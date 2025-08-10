@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Scientific Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --accent: #8b5cf6;
+            --text: #1e293b;
+            --bg: #f8fafc;
+            --panel: #ffffff;
+            --button: #e2e8f0;
+            --button-hover: #cbd5e1;
+        }
+
+        .dark {
+            --primary: #60a5fa;
+            --secondary: #34d399;
+            --accent: #a78bfa;
+            --text: #e2e8f0;
+            --bg: #1e293b;
+            --panel: #334155;
+            --button: #475569;
+            --button-hover: #64748b;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .calculator-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .panel {
+            background-color: var(--panel);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: background-color 0.3s;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .display {
+            background-color: var(--panel);
+            border: 2px solid var(--button);
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1rem;
+            text-align: right;
+            font-size: 2rem;
+            min-height: 2.5rem;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .button {
+            background-color: var(--button);
+            color: var(--text);
+            border: none;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            text-align: center;
+        }
+
+        .button:hover {
+            background-color: var(--button-hover);
+        }
+
+        .button:active {
+            transform: scale(0.95);
+        }
+
+        .button.operator {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .button.operator:hover {
+            background-color: #2563eb;
+        }
+
+        .button.equals {
+            background-color: var(--secondary);
+            color: white;
+        }
+
+        .button.equals:hover {
+            background-color: #059669;
+        }
+
+        .button.clear {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .button.clear:hover {
+            background-color: #dc2626;
+        }
+
+        .button.geometry {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .button.geometry:hover {
+            background-color: #7c3aed;
+        }
+
+        .tab-button {
+            background-color: var(--button);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            margin-right: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .tab-button.active {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--button);
+            background-color: var(--panel);
+            color: var(--text);
+        }
+
+        .result-display {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: var(--button);
+            border-radius: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .history-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--button);
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            background-color: var(--button);
+        }
+
+        .toggle-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+        }
+
+        .theme-toggle {
+            appearance: none;
+            width: 3rem;
+            height: 1.5rem;
+            background-color: var(--button);
+            border-radius: 1rem;
+            position: relative;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .theme-toggle::after {
+            content: "";
+            position: absolute;
+            top: 0.25rem;
+            left: 0.25rem;
+            width: 1rem;
+            height: 1rem;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .theme-toggle:checked::after {
+            transform: translateX(1.5rem);
+        }
+
+        @media (max-width: 600px) {
+            .panel {
+                padding: 1rem;
+            }
+
+            .button {
+                padding: 0.8rem;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toggle-container">
+        <input type="checkbox" id="theme-toggle" class="theme-toggle">
+    </div>
+
+    <div class="calculator-container">
+        <div class="panel">
+            <h1 class="text-2xl font-bold mb-4">Advanced Calculator</h1>
+            
+            <div id="display" class="display">0</div>
+            
+            <div class="tabs mb-4">
+                <button class="tab-button active" data-tab="basic">Basic</button>
+                <button class="tab-button" data-tab="geometry">Geometry</button>
+                <button class="tab-button" data-tab="converter">Converter</button>
+                <button class="tab-button" data-tab="history">History</button>
+            </div>
+            
+            <div id="basic" class="tab-content active">
+                <div class="buttons-grid">
+                    <button class="button clear" onclick="clearDisplay()">C</button>
+                    <button class="button" onclick="addToDisplay('(')">(</button>
+                    <button class="button" onclick="addToDisplay(')')">)</button>
+                    <button class="button operator" onclick="addToDisplay('/')">/</button>
+                    
+                    <button class="button" onclick="addToDisplay('7')">7</button>
+                    <button class="button" onclick="addToDisplay('8')">8</button>
+                    <button class="button" onclick="addToDisplay('9')">9</button>
+                    <button class="button operator" onclick="addToDisplay('*')">×</button>
+                    
+                    <button class="button" onclick="addToDisplay('4')">4</button>
+                    <button class="button" onclick="addToDisplay('5')">5</button>
+                    <button class="button" onclick="addToDisplay('6')">6</button>
+                    <button class="button operator" onclick="addToDisplay('-')">-</button>
+                    
+                    <button class="button" onclick="addToDisplay('1')">1</button>
+                    <button class="button" onclick="addToDisplay('2')">2</button>
+                    <button class="button" onclick="addToDisplay('3')">3</button>
+                    <button class="button operator" onclick="addToDisplay('+')">+</button>
+                    
+                    <button class="button" onclick="addToDisplay('0')">0</button>
+                    <button class="button" onclick="addToDisplay('.')">.</button>
+                    <button class="button" onclick="backspace()">⌫</button>
+                    <button class="button equals" onclick="calculate()">=</button>
+                </div>
+            </div>
+            
+            <div id="geometry" class="tab-content">
+                <div class="buttons-grid geometry-buttons">
+                    <button class="button geometry" onclick="showGeometryForm('circle')">Circle</button>
+                    <button class="button geometry" onclick="showGeometryForm('rectangle')">Rectangle</button>
+                    <button class="button geometry" onclick="showGeometryForm('cube')">Cube</button>
+                    <button class="button geometry" onclick="showGeometryForm('sphere')">Sphere</button>
+                </div>
+                
+                <div id="geometry-form" style="display: none;">
+                    <div id="geometry-inputs"></div>
+                    <button class="button equals" onclick="calculateGeometry()">Calculate</button>
+                    <div id="geometry-result" class="result-display"></div>
+                </div>
+            </div>
+            
+            <div id="converter" class="tab-content">
+                <div class="input-group">
+                    <label for="converter-value">Value</label>
+                    <input type="number" id="converter-value" placeholder="Enter a value">
+                </div>
+                
+                <div class="input-group">
+                    <label for="from-unit">From</label>
+                    <select id="from-unit" class="w-full p-2 rounded border border-gray-300">
+                        <option value="cm">Centimeters</option>
+                        <option value="m">Meters</option>
+                        <option value="km">Kilometers</option>
+                        <option value="in">Inches</option>
+                        <option value="ft">Feet</option>
+                        <option value="yd">Yards</option>
+                        <option value="mi">Miles</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label for="to-unit">To</label>
+                    <select id="to-unit" class="w-full p-2 rounded border border-gray-300">
+                        <option value="cm">Centimeters</option>
+                        <option value="m">Meters</option>
+                        <option value="km">Kilometers</option>
+                        <option value="in">Inches</option>
+                        <option value="ft">Feet</option>
+                        <option value="yd">Yards</option>
+                        <option value="mi">Miles</option>
+                    </select>
+                </div>
+                
+                <button class="button equals" onclick="convertUnits()">Convert</button>
+                <div id="converter-result" class="result-display"></div>
+            </div>
+            
+            <div id="history" class="tab-content">
+                <button class="button clear mb-2" onclick="clearHistory()">Clear History</button>
+                <div id="history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        
+        // Check for saved theme preference
+        if (localStorage.getItem('theme') === 'dark') {
+            body.classList.add('dark');
+            themeToggle.checked = true;
+        }
+        
+        themeToggle.addEventListener('change', () => {
+            if (themeToggle.checked) {
+                body.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+        
+        // Tab switching
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.getAttribute('data-tab');
+                
+                // Remove active class from all buttons and contents
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding content
+                button.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Calculator logic
+        let currentInput = '0';
+        let previousInput = '';
+        let operation = null;
+        let resetInput = false;
+        const display = document.getElementById('display');
+        const history = JSON.parse(localStorage.getItem('calcHistory')) || [];
+        
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
+        
+        function addToDisplay(value) {
+            if (currentInput === '0' || resetInput) {
+                currentInput = value;
+                resetInput = false;
+            } else {
+                currentInput += value;
+            }
+            updateDisplay();
+        }
+        
+        function clearDisplay() {
+            currentInput = '0';
+            previousInput = '';
+            operation = null;
+            updateDisplay();
+        }
+        
+        function backspace() {
+            if (currentInput.length === 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) {
+                currentInput = '0';
+            } else {
+                currentInput = currentInput.slice(0, -1);
+            }
+            updateDisplay();
+        }
+        
+        function setOperation(op) {
+            if (operation !== null) calculate();
+            previousInput = currentInput;
+            operation = op;
+            resetInput = true;
+        }
+        
+        function calculate() {
+            let result;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    result = prev + current;
+                    break;
+                case '-':
+                    result = prev - current;
+                    break;
+                case '*':
+                    result = prev * current;
+                    break;
+                case '/':
+                    result = prev / current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // Save to history
+            const calculation = `${previousInput} ${operation} ${currentInput} = ${result}`;
+            history.unshift(calculation);
+            if (history.length > 10) history.pop();
+            localStorage.setItem('calcHistory', JSON.stringify(history));
+            updateHistoryDisplay();
+            
+            currentInput = result.toString();
+            operation = null;
+            resetInput = true;
+            updateDisplay();
+        }
+        
+        // Geometry calculator functions
+        function showGeometryForm(shape) {
+            const formContainer = document.getElementById('geometry-inputs');
+            formContainer.innerHTML = '';
+            
+            document.getElementById('geometry-form').style.display = 'block';
+            document.getElementById('geometry-result').textContent = '';
+            
+            switch (shape) {
+                case 'circle':
+                    formContainer.innerHTML = `
+                        <div class="input-group">
+                            <label for="radius">Radius</label>
+                            <input type="number" id="radius" placeholder="Enter radius">
+                        </div>
+                        <div class="input-group">
+                            <label>Calculate:</label>
+                            <div class="flex space-x-4">
+                                <button class="button geometry" onclick="calculateCircle('area')">Area</button>
+                                <button class="button geometry" onclick="calculateCircle('circumference')">Circumference</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'rectangle':
+                    formContainer.innerHTML = `
+                        <div class="input-group">
+                            <label for="length">Length</label>
+                            <input type="number" id="length" placeholder="Enter length">
+                        </div>
+                        <div class="input-group">
+                            <label for="width">Width</label>
+                            <input type="number" id="width" placeholder="Enter width">
+                        </div>
+                        <div class="input-group">
+                            <label>Calculate:</label>
+                            <div class="flex space-x-4">
+                                <button class="button geometry" onclick="calculateRectangle('area')">Area</button>
+                                <button class="button geometry" onclick="calculateRectangle('perimeter')">Perimeter</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'cube':
+                    formContainer.innerHTML = `
+                        <div class="input-group">
+                            <label for="cube-side">Side Length</label>
+                            <input type="number" id="cube-side" placeholder="Enter side length">
+                        </div>
+                        <div class="input-group">
+                            <label>Calculate:</label>
+                            <div class="flex space-x-4">
+                                <button class="button geometry" onclick="calculateCube('volume')">Volume</button>
+                                <button class="button geometry" onclick="calculateCube('surface-area')">Surface Area</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                
+                case 'sphere':
+                    formContainer.innerHTML = `
+                        <div class="input-group">
+                            <label for="sphere-radius">Radius</label>
+                            <input type="number" id="sphere-radius" placeholder="Enter radius">
+                        </div>
+                        <div class="input-group">
+                            <label>Calculate:</label>
+                            <div class="flex space-x-4">
+                                <button class="button geometry" onclick="calculateSphere('volume')">Volume</button>
+                                <button class="button geometry" onclick="calculateSphere('surface-area')">Surface Area</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+        }
+        
+        function calculateCircle(type) {
+            const radius = parseFloat(document.getElementById('radius').value);
+            if (isNaN(radius) || radius <= 0) {
+                alert('Please enter a valid positive radius');
+                return;
+            }
+            
+            let result;
+            if (type === 'area') {
+                result = Math.PI * Math.pow(radius, 2);
+                document.getElementById('geometry-result').textContent = `Area: ${result.toFixed(2)}`;
+                addToHistory(`Circle area (r=${radius}) = ${result.toFixed(2)}`);
+            } else {
+                result = 2 * Math.PI * radius;
+                document.getElementById('geometry-result').textContent = `Circumference: ${result.toFixed(2)}`;
+                addToHistory(`Circle circumference (r=${radius}) = ${result.toFixed(2)}`);
+            }
+        }
+        
+        function calculateRectangle(type) {
+            const length = parseFloat(document.getElementById('length').value);
+            const width = parseFloat(document.getElementById('width').value);
+            
+            if (isNaN(length) || length <= 0 || isNaN(width) || width <= 0) {
+                alert('Please enter valid positive dimensions');
+                return;
+            }
+            
+            let result;
+            if (type === 'area') {
+                result = length * width;
+                document.getElementById('geometry-result').textContent = `Area: ${result.toFixed(2)}`;
+                addToHistory(`Rectangle area (${length}x${width}) = ${result.toFixed(2)}`);
+            } else {
+                result = 2 * (length + width);
+                document.getElementById('geometry-result').textContent = `Perimeter: ${result.toFixed(2)}`;
+                addToHistory(`Rectangle perimeter (${length}x${width}) = ${result.toFixed(2)}`);
+            }
+        }
+        
+        function calculateCube(type) {
+            const side = parseFloat(document.getElementById('cube-side').value);
+            if (isNaN(side) || side <= 0) {
+                alert('Please enter a valid positive side length');
+                return;
+            }
+            
+            let result;
+            if (type === 'volume') {
+                result = Math.pow(side, 3);
+                document.getElementById('geometry-result').textContent = `Volume: ${result.toFixed(2)}`;
+                addToHistory(`Cube volume (s=${side}) = ${result.toFixed(2)}`);
+            } else {
+                result = 6 * Math.pow(side, 2);
+                document.getElementById('geometry-result').textContent = `Surface Area: ${result.toFixed(2)}`;
+                addToHistory(`Cube surface area (s=${side}) = ${result.toFixed(2)}`);
+            }
+        }
+        
+        function calculateSphere(type) {
+            const radius = parseFloat(document.getElementById('sphere-radius').value);
+            if (isNaN(radius) || radius <= 0) {
+                alert('Please enter a valid positive radius');
+                return;
+            }
+            
+            let result;
+            if (type === 'volume') {
+                result = (4/3) * Math.PI * Math.pow(radius, 3);
+                document.getElementById('geometry-result').textContent = `Volume: ${result.toFixed(2)}`;
+                addToHistory(`Sphere volume (r=${radius}) = ${result.toFixed(2)}`);
+            } else {
+                result = 4 * Math.PI * Math.pow(radius, 2);
+                document.getElementById('geometry-result').textContent = `Surface Area: ${result.toFixed(2)}`;
+                addToHistory(`Sphere surface area (r=${radius}) = ${result.toFixed(2)}`);
+            }
+        }
+        
+        function calculateGeometry() {
+            // This function can be expanded if we want a single calculate button
+        }
+        
+        // Unit converter
+        const conversionRates = {
+            // Length conversions
+            cm: {
+                m: 0.01,
+                km: 0.00001,
+                in: 0.393701,
+                ft: 0.0328084,
+                yd: 0.0109361,
+                mi: 0.00000621371
+            },
+            m: {
+                cm: 100,
+                km: 0.001,
+                in: 39.3701,
+                ft: 3.28084,
+                yd: 1.09361,
+                mi: 0.000621371
+            },
+            km: {
+                cm: 100000,
+                m: 1000,
+                in: 39370.1,
+                ft: 3280.84,
+                yd: 1093.61,
+                mi: 0.621371
+            },
+            in: {
+                cm: 2.54,
+                m: 0.0254,
+                km: 0.0000254,
+                ft: 0.0833333,
+                yd: 0.0277778,
+                mi: 0.0000157828
+            },
+            ft: {
+                cm: 30.48,
+                m: 0.3048,
+                km: 0.0003048,
+                in: 12,
+                yd: 0.333333,
+                mi: 0.000189394
+            },
+            yd: {
+                cm: 91.44,
+                m: 0.9144,
+                km: 0.0009144,
+                in: 36,
+                ft: 3,
+                mi: 0.000568182
+            },
+            mi: {
+                cm: 160934,
+                m: 1609.34,
+                km: 1.60934,
+                in: 63360,
+                ft: 5280,
+                yd: 1760
+            }
+        };
+        
+        function convertUnits() {
+            const value = parseFloat(document.getElementById('converter-value').value);
+            if (isNaN(value)) {
+                alert('Please enter a valid number');
+                return;
+            }
+            
+            const fromUnit = document.getElementById('from-unit').value;
+            const toUnit = document.getElementById('to-unit').value;
+            
+            if (fromUnit === toUnit) {
+                document.getElementById('converter-result').textContent = `${value} ${fromUnit} = ${value} ${toUnit}`;
+                return;
+            }
+            
+            let result;
+            
+            // Direct conversion exists
+            if (conversionRates[fromUnit] && conversionRates[fromUnit][toUnit]) {
+                result = value * conversionRates[fromUnit][toUnit];
+            } else if (conversionRates[toUnit] && conversionRates[toUnit][fromUnit]) {
+                // Reverse conversion exists
+                result = value / conversionRates[toUnit][fromUnit];
+            } else {
+                alert('Conversion not supported');
+                return;
+            }
+            
+            document.getElementById('converter-result').textContent = `${value} ${fromUnit} = ${result.toFixed(6)} ${toUnit}`;
+            addToHistory(`${value} ${fromUnit} → ${result.toFixed(6)} ${toUnit}`);
+        }
+        
+        // History functions
+        function addToHistory(entry) {
+            history.unshift(entry);
+            if (history.length > 10) history.pop();
+            localStorage.setItem('calcHistory', JSON.stringify(history));
+            updateHistoryDisplay();
+        }
+        
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            
+            history.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.textContent = item;
+                historyItem.addEventListener('click', () => {
+                    // When a history item is clicked, extract the result
+                    const parts = item.split('=');
+                    if (parts.length > 1) {
+                        currentInput = parts[1].trim();
+                        updateDisplay();
+                    }
+                });
+                historyList.appendChild(historyItem);
+            });
+        }
+        
+        function clearHistory() {
+            history.length = 0;
+            localStorage.removeItem('calcHistory');
+            updateHistoryDisplay();
+        }
+        
+        // Initialize history display
+        updateHistoryDisplay();
+    </script>
+</body>
+</html>
